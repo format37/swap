@@ -56,3 +56,26 @@ it('writes an order the way its language writes numbers (O1)', () => {
   )
   expect(shareText(t('ka'), ORDER).split('\n').at(-1)).toBe('განცხადება № 17 Swap-ში')
 })
+
+it('names no rate for the given currency back (R1)', () => {
+  const same: Order = {
+    ...ORDER,
+    wants: [
+      {
+        currency: 'RUB',
+        country: 'GE',
+        rate_spec: { v: 1, type: 'fixed', quotes: [{ base: 'RUB', quote: 'RUB', value: '1' }] },
+        receive_methods: ['cash'],
+        amount: '150000.00',
+      },
+    ],
+  }
+  const en = {
+    locale: 'en' as const,
+    t: (key: Parameters<typeof translate>[1], values?: Parameters<typeof translate>[2]) =>
+      translate('en', key, values),
+  }
+  expect(shareText(en, same)).toBe(
+    ['I give 150,000 ₽ RUB · Russia', '→ 150,000 ₽ RUB', 'Offer No. 17 in Swap'].join('\n'),
+  )
+})

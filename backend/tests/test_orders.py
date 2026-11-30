@@ -293,7 +293,11 @@ async def test_an_order_cannot_be_shown_to_someone_unlinked(
     [
         ({"give_currency": "XYZ"}, "order.unknown_currency"),
         ({"wants": [want("XYZ", "GE")]}, "order.unknown_currency"),
-        ({"wants": [want("RUB", "GE")]}, "order.wants_own_currency"),
+        # The same currency back is the same amount: a rate of 1 and no other, so no
+        # order can carry interest (QUESTIONS R1). The market sets no rate for it either.
+        ({"wants": [want("RUB", "GE")]}, "rate.same_currency"),
+        ({"wants": [want("RUB", "GE", fixed("RUB", "RUB", "1.05"))]}, "rate.same_currency"),
+        ({"wants": [want("RUB", "GE", fixed("RUB", "RUB", "0.99"))]}, "rate.same_currency"),
         ({"wants": [want("GEL", "GE"), want("GEL", "GE")]}, "order.wants_repeated"),
         # Once each, whatever the country: a proposal names one rate (ADR-0026).
         ({"wants": [want("GEL", "GE"), want("GEL", "TR")]}, "order.wants_repeated"),
@@ -605,6 +609,26 @@ async def test_exactly_one_amount_is_an_order_too(client: AsyncClient) -> None:
 
 
 # --- the quote -------------------------------------------------------------------------
+
+
+async def test_an_order_may_want_back_the_currency_it_gives(client: AsyncClient) -> None:
+    # Cash for a transfer, one country for another, or now for later (QUESTIONS R1).
+    alex = await person(client, ALEX)
+    par = fixed("RUB", "RUB", "1")
+    order = await publish(
+        client,
+        alex,
+        payout_methods=["cash"],
+        wants=[
+            want("RUB", "RU", par, ways=("bank",)),
+            want("GEL", "GE", fixed("GEL", "RUB", "29.20")),
+        ],
+    )
+    rub = order["wants"][0]
+    assert (rub["currency"], rub["country"], rub["rate_spec"]) == ("RUB", "RU", par)
+    # A row says what the order comes to in each currency: in its own, the same.
+    listed = (await client.get("/api/v1/orders?scope=mine", headers=alex)).json()[0]
+    assert [w["amount"] for w in listed["wants"]] == ["150000.00", "5136.99"]
 
 
 async def test_a_quote_previews_the_counter_amount(client: AsyncClient) -> None:

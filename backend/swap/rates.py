@@ -69,9 +69,12 @@ def convert(
 ) -> Decimal:
     """What `amount` of `give` is worth in `want`, rounded half up once, at the end.
 
-    `whole` rounds to whole units, for cash (Q-B4); otherwise to cents.
+    `whole` rounds to whole units, for cash (Q-B4); otherwise to cents. The same currency
+    is the same amount: no rate applies and nothing is rounded (QUESTIONS R1, ADR-0044).
     """
     quote = spec.quote_for(give, want)
+    if give == want:
+        return amount.quantize(CENT)
     with localcontext(Context(prec=28)):
         exact = amount * quote.value if quote.base == give else amount / quote.value
         # Whole units still carry their cents, as numeric(18,2) stores them: 1712.00.

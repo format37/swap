@@ -64,6 +64,9 @@ Swap's stack on the VPS and go on to the next PR (the owner's standing go, CLAUD
       Q1's defaults stand unless you veto them.
 - [x] Turn on «Prevent Storing of IP Addresses» in Sentry (ADR-0025). Done on
       2026-10-22, for the whole organization, the only place it could be set.
+- [ ] A phone check of the same currency (PR 1.45): an order «RUB за RUB» in the wizard
+      with no rate, its card, and a proposal on it. R1's defaults stand unless you veto
+      them.
 - [ ] Before acceptance: a native speaker's read of the Georgian strings, the device
       list (Q-A6), and the agreement text (Q-B15).
 
@@ -374,6 +377,13 @@ in, and typing USD moves GEL.
 - [x] A leg's payee writes its details until it is sent; both sides read and copy them.
 - [x] Deleting an account clears them. The agreement goes to version 2, with the
       privacy page.
+
+**The owner's request of 2026-11-30.** QUESTIONS part R.
+
+**PR 1.45 — The given currency back** (R1; ADR-0044)
+- [x] An order may want the currency it gives, at the rate 1 alone; `convert` returns
+      the same amount, unrounded.
+- [x] The wizard asks no rate for it; cards, the shared text and the proposal show none.
 
 ### Потенциальные планы: not now
 

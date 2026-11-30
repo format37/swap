@@ -11,6 +11,7 @@ import { assetText } from '../money/looks'
  *   Отдаю 150 000 ₽ RUB · Россия
  *   → 5 136,99 ₾ GEL по 1 GEL = 29,20 RUB
  *   → ≈ 1 842,98 $ USD по рынку
+ *   → 150 000 ₽ RUB
  *   Заявка № 17 в Swap
  *
  * The amounts are the api's (ADR-0004). Its note stays out: it may say where to pay.
@@ -24,6 +25,8 @@ export function shareText({ t, locale }: Pick<I18n, 't' | 'locale'>, order: Orde
     const currency = want.amount
       ? `${fixed ? '' : '≈ '}${money(want.amount, want.currency)}`
       : assetText(want.currency)
+    // The given currency back is the same amount, with no rate to name (QUESTIONS R1).
+    if (want.currency === order.give_currency) return `→ ${currency}`
     return `→ ${
       fixed
         ? t('wizard.digest.fixed', {

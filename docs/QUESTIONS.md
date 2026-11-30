@@ -1317,3 +1317,30 @@ ADR-0043.
 - An order's details are yours alone until you accept a deal. Whoever merely sees the
   order doesn't see them.
 - Only a transfer's payee writes its details.
+
+## R. The owner's request (2026-11-30)
+
+### R1 · The given currency back: rubles for rubles
+
+A link of the owner's joked that Swap lacks «одолжи рубалёк». An order couldn't want the
+currency it gives, so the joke had a point. The owner asked:
+
+> а может добавить возможность рубли за рубли и инилогично по люой валюте?
+
+> да, делай
+
+An order may now want back the currency it gives. That covers cash for a bank transfer,
+one country for another, and the same money later. → PR 1.45, ADR-0044.
+- The same currency is the same amount. The wizard shows no rate for it, the api takes
+  no rate but 1, and a proposal's «Округлить до целых» is gone for it. So an order can't
+  carry interest, which §2 rules out.
+- Its cards and its shared text show no rate.
+- Nothing is called a loan or a debt. It is a deal like any other, and its transfers
+  go in any order, whenever the two agree (H1, H2).
+
+**Defaults**, until you say otherwise:
+- The same currency in the same country and the same way is allowed too. That is the
+  «рубалёк» case: two transfers that differ only in time.
+- No date on a transfer, and no reminders. You thought of a deadline in days or by a
+  date and didn't want to load the app. `deal_legs.due_date` and its «до …» on a
+  transfer's card wait unused, and reminders stay in «Потенциальные планы».

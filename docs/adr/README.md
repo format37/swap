@@ -52,6 +52,7 @@ Status is one of **Proposed** (written, waiting for the owner's review),
 | [0041](0041-sharing-an-order.md) | Sharing an order: the order in words, and a one-time invite that carries it | Accepted |
 | [0042](0042-orders-in-progress.md) | An order no longer open whose deal runs is in progress, not finished | Accepted |
 | [0043](0043-payment-details-sealed-for-the-deals-two-sides.md) | Payment details again: the payee's own words, sealed, seen by the deal's two sides | Accepted |
+| [0044](0044-the-given-currency-back-at-no-rate.md) | An order may want back the currency it gives, as the same amount | Accepted |
 
 Rows 0001–0007 are the developer decisions of SPEC §13, one record each. The
 owner accepted them on 2026-10-21; the amendments made on acceptance are in the

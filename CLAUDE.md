@@ -21,8 +21,9 @@ Read before changing anything:
   (the wizard, reach by handshakes, deleting, photos, the score), part K the
   owner's priority list for the rest of phase 1, part L his notes after testing
   them, part M his notes after testing part L, part N his requests of 2026-10-23,
-  part O his request of 2026-11-17, part P his note of the same day, and part Q his
-  request that evening (payment details).
+  part O his request of 2026-11-17, part P his note of the same day, part Q his
+  request that evening (payment details), and part R his request of 2026-11-30 (the
+  given currency back).
 - `docs/adr/` has every decision another engineer would ask about, one page each.
   Never leave a decision only in chat.
 - `docs/plan.md` has the current phase's checklist and the estimates.
@@ -50,6 +51,7 @@ https://swap.latentstate.dev. Phase 1 (MVP) started the same day.
   used-up order's total on its card): PRs 1.42–1.43. P2 records a deal restored by hand.
 - So is QUESTIONS part Q (payment details on each transfer and wanted currency, sealed):
   PR 1.44, migration 0026, agreement version 2.
+- So is QUESTIONS part R (an order may want back the currency it gives): PR 1.45.
 - Phase 1 is accepted when the owner confirms (K10). The owner's open items are in
   plan.md: phone checks and the Georgian read.
 - Everything else waits in plan.md's «Потенциальные планы».
@@ -145,6 +147,8 @@ directly.
     (ADR-0028). Nothing is visible to anyone with no chain of links to its author.
   - A person's only standing is their score: how many different people they settled a
     deal with (ADR-0029). There are no ratings and no reviews.
+  - An order may want back the currency it gives, as the same amount: its rate is 1 and
+    nothing else (ADR-0044). No interest, and nothing named a loan.
 - **Tests are not optional for** the deal state machine (every transition and every
   illegal one), object-level authorization and reach (negative tests first), amounts
   from `rate_spec`, rate-source parsing and `initData` validation.
