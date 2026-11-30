@@ -1318,7 +1318,7 @@ ADR-0043.
   order doesn't see them.
 - Only a transfer's payee writes its details.
 
-## R. The owner's request (2026-11-30)
+## R. The owner's requests (2026-11-30)
 
 ### R1 · The given currency back: rubles for rubles
 
@@ -1344,3 +1344,25 @@ one country for another, and the same money later. → PR 1.45, ADR-0044.
 - No date on a transfer, and no reminders. You thought of a deadline in days or by a
   date and didn't want to load the app. `deal_legs.due_date` and its «до …» on a
   transfer's card wait unused, and reminders stay in «Потенциальные планы».
+
+### R2 · Nobody cancels alone once a transfer is marked
+
+> А может ли один участник отменить сделку после того как второй уже сделал перевод?
+> Надо что бы было нельзя - проверь пожалуйста
+
+It was so already (FR-4.5, ADR-0024). From the first «Отправлено» or «Получено» on
+either transfer, the api refuses a lone cancel from both sides, and «Отменить сделку»
+leaves the deal's card. The state tests tried it from the sender's side only; they now
+try each side after each mark. → PR 1.46.
+
+What else was checked:
+- Closing an order and breaking a link cancel proposals only; an accepted deal runs on.
+- Deleting an order, a deal or an account is refused while a deal runs.
+
+Two things follow from how Swap works, and are not changed here:
+- Swap knows a transfer by its mark alone. Money sent and not yet marked is unknown to
+  it, and until the first mark either side may still cancel alone. So whoever pays
+  marks «Деньги отправлены» as they pay.
+- After a mark, a deal ends in the app only by both receipts. Cancelling by agreement
+  and «Проблема» exist in the api (Q-B1) and have no screens: they wait in
+  «Потенциальные планы».

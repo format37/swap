@@ -378,12 +378,16 @@ in, and typing USD moves GEL.
 - [x] Deleting an account clears them. The agreement goes to version 2, with the
       privacy page.
 
-**The owner's request of 2026-11-30.** QUESTIONS part R.
+**The owner's requests of 2026-11-30.** QUESTIONS part R.
 
 **PR 1.45 — The given currency back** (R1; ADR-0044)
 - [x] An order may want the currency it gives, at the rate 1 alone; `convert` returns
       the same amount, unrounded.
 - [x] The wizard asks no rate for it; cards, the shared text and the proposal show none.
+
+**PR 1.46 — Nobody cancels alone once a transfer is marked** (R2)
+- [x] The rule was there (FR-4.5). The state tests now try a lone cancel from each
+      side after each mark on either transfer.
 
 ### Потенциальные планы: not now
 

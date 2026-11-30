@@ -172,6 +172,30 @@ async def test_only_the_right_side_takes_each_step(
     ).json() == deal
 
 
+@pytest.mark.parametrize(
+    ("mark", "who"), list(product(["sent1", "received1", "sent2", "received2"], ["alex", "nino"]))
+)
+async def test_nobody_cancels_alone_once_a_transfer_is_marked(
+    world: World, mark: str, who: str
+) -> None:
+    # Whichever transfer it is, whoever marked it, sent or received, and whichever side
+    # then tries: the one who paid mustn't lose the deal to the other (QUESTIONS R2).
+    deal = await world.propose()
+    await world.ok(world.alex, deal, "accept")
+    actor, path, body = ACTIONS[mark]
+    await world.ok(getattr(world, actor), deal, path, **body)
+    before = (await world.client.get(f"/api/v1/deals/{deal['id']}", headers=world.nino)).json()
+
+    response = await world.act(getattr(world, who), deal, "cancel")
+    assert (response.status_code, response.json()["code"]) == (409, "deal.invalid_transition")
+    after = (await world.client.get(f"/api/v1/deals/{deal['id']}", headers=world.nino)).json()
+    assert after == before
+    assert after["status"] == "accepted"
+    # The order doesn't get the deal's amount back either.
+    assert await world.remaining() == "100000.00:open"
+    assert await world.told("deal.cancelled") == []
+
+
 async def test_a_cancel_after_the_first_transfer_needs_the_other_side(world: World) -> None:
     deal = await deal_in(world, "sent1")
     asked = await world.ok(world.nino, deal, "cancel-request")
