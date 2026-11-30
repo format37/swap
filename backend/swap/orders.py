@@ -1,5 +1,5 @@
-"""Orders: intents to give one currency and take another, seen along chains of links
-(ADR-0016, ADR-0028).
+"""Orders: intents to give one currency and take another, or the same one in another way,
+place or time (ADR-0044), seen along chains of links (ADR-0016, ADR-0028).
 
 Who may take up an order is one predicate, `open_to`, used by the feed and by proposals:
 nobody once it is deleted; the author always until then; anyone else only while it is
@@ -187,8 +187,6 @@ def _check(draft: OrderDraft, author: User, assets: Collection[str]) -> None:
     wanted = [want.currency for want in draft.wants]
     if any(currency not in assets for currency in [draft.give_currency, *wanted]):
         raise DomainError(422, "order.unknown_currency")
-    if draft.give_currency in wanted:
-        raise DomainError(422, "order.wants_own_currency")
     # Once each: a proposal names the currency it wants, and that names one rate (ADR-0026).
     if len(set(wanted)) != len(wanted):
         raise DomainError(422, "order.wants_repeated")
@@ -199,6 +197,12 @@ def _check(draft: OrderDraft, author: User, assets: Collection[str]) -> None:
             want.rate_spec.quote_for(draft.give_currency, want.currency)
             if len(want.rate_spec.quotes) != 1:
                 raise DomainError(422, "rate.unused")
+        # The given currency back, in another way, place or time, is the same amount: a
+        # rate of 1 and no other, so no order can carry interest (QUESTIONS R1, ADR-0044).
+        if want.currency == draft.give_currency and not (
+            isinstance(want.rate_spec, FixedRate) and want.rate_spec.quotes[0].value == 1
+        ):
+            raise DomainError(422, "rate.same_currency")
     if draft.amount_min > draft.amount_max:
         raise DomainError(422, "order.amount_range")
     if draft.available_until is not None:

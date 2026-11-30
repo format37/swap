@@ -52,6 +52,18 @@ def test_a_rate_keeps_ten_decimals() -> None:
     assert convert(Decimal("50000"), spec, "RUB", "GEL") == Decimal("1712.33")
 
 
+@pytest.mark.parametrize("value", ["1", "1.05"])
+@pytest.mark.parametrize(("amount", "whole"), [("1000.50", False), ("1000.50", True)])
+def test_the_same_currency_is_the_same_amount(value: str, amount: str, *, whole: bool) -> None:
+    # No rate applies and nothing is rounded, whatever a spec says (QUESTIONS R1): an order
+    # is refused any rate but 1, and the formula would not use another.
+    spec = FixedRate.model_validate({"quotes": [{"base": "RUB", "quote": "RUB", "value": value}]})
+    result = convert(Decimal(amount), spec, "RUB", "RUB", whole=whole)
+    assert str(result) == amount
+    # Two decimals all the same, as numeric(18,2) stores them.
+    assert str(convert(Decimal("1000.5"), spec, "RUB", "RUB", whole=whole)) == "1000.50"
+
+
 def test_a_currency_without_a_rate_is_refused() -> None:
     with pytest.raises(DomainError) as refused:
         convert(Decimal("1"), GEL_RUB, "RUB", "EUR")

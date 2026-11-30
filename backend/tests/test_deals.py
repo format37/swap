@@ -299,6 +299,44 @@ async def test_the_counter_amount_may_be_rounded_to_whole_units(world: World) ->
     assert deal["whole"] is True
 
 
+async def test_a_deal_in_one_currency_is_the_same_amount_both_ways(
+    client: AsyncClient, sessionmaker: Sessions
+) -> None:
+    # RUB in cash for RUB by bank (QUESTIONS R1): no rate, and rounding changes nothing.
+    world = await World(client, sessionmaker).build(
+        amount_min="0", wants=[want("RUB", "RU", fixed("RUB", "RUB", "1"), ways=("bank",))]
+    )
+    deal = await world.propose(
+        amount="1000.50", want_currency="RUB", give_method="cash", counter_method="bank", whole=True
+    )
+    first, second = deal["legs"]
+    assert (first["payer"]["first_name"], first["currency"], first["amount"], first["method"]) == (
+        "Nino",
+        "RUB",
+        "1000.50",
+        "bank",
+    )
+    assert (second["payer"]["first_name"], second["currency"], second["amount"]) == (
+        "Alex",
+        "RUB",
+        "1000.50",
+    )
+    assert second["method"] == "cash"
+    assert {k: deal["rate"][k] for k in ("base", "quote", "value", "source")} == {
+        "base": "RUB",
+        "quote": "RUB",
+        "value": "1",
+        "source": None,
+    }
+    # Each side marks its own transfer, as in any deal.
+    await world.ok(world.alex, deal, "accept")
+    for headers, seq in ((world.nino, 1), (world.alex, 2)):
+        await world.ok(headers, deal, f"legs/{seq}/sent")
+    await world.ok(world.alex, deal, "legs/1/received")
+    settled = await world.ok(world.nino, deal, "legs/2/received")
+    assert settled["status"] == "settled"
+
+
 async def test_a_deal_asks_no_payment_details_and_keeps_the_proposers_note(
     world: World,
 ) -> None:
