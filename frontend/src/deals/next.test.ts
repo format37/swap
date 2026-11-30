@@ -54,6 +54,7 @@ it('says what is left as the marks come in', () => {
   expect(sent.nino).toMatchObject({ line: 'deal.status.both', others: [] })
   expect(sent.alex).toMatchObject({ line: 'deal.status.wait_send', waitingFor: NINO })
   expect(sent.alex.marks).toEqual({ 1: 'received' })
+  expect(sent.alex.others).toEqual([])
   // Nino got Alex's RUB but hasn't sent hers.
   const got = running({ received: [2] })
   expect(got.nino).toMatchObject({ line: 'deal.status.send', marks: { 1: 'sent' } })
