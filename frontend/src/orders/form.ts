@@ -73,6 +73,14 @@ export function readsAs(giveCurrency: string, currency: string): [string, string
     : [currency, giveCurrency]
 }
 
+/**
+ * Whether a wanted currency is the given one: the same amount back in another way, place
+ * or time, with no rate between them (QUESTIONS R1, ADR-0044).
+ */
+export function sameCurrency(giveCurrency: string, currency: string): boolean {
+  return currency !== '' && currency === giveCurrency
+}
+
 /** A new wanted currency, its rate the right way round for the given one. */
 export function newWant(giveCurrency: string, currency = '', country = ''): WantForm {
   return {
@@ -153,12 +161,12 @@ export function wantProblem(form: OrderForm): MessageKey | null {
   const seen = new Set<string>()
   for (const want of form.wants) {
     if (!want.currency || !want.country) return 'wizard.error.choose'
-    if (want.currency === form.giveCurrency) return 'wizard.error.same'
     // One rate per currency (ADR-0004), so one row per currency.
     if (seen.has(want.currency)) return 'wizard.error.repeated'
     seen.add(want.currency)
-    // The market's rate needs nothing typed (QUESTIONS G2).
-    if (want.fixed && !parseRate(want.rate)) return 'wizard.error.rate'
+    // The market's rate needs nothing typed (QUESTIONS G2), and the same currency has none.
+    if (want.fixed && !sameCurrency(form.giveCurrency, want.currency) && !parseRate(want.rate))
+      return 'wizard.error.rate'
     // Each currency says how it is taken (QUESTIONS L1).
     if (want.receiveMethods.length === 0) return 'wizard.error.methods'
   }
@@ -181,6 +189,13 @@ export function quoteOf(giveCurrency: string, want: WantForm) {
 
 /** A wanted currency's rate as the api takes it: the author's own, or the market's (J1). */
 export function specOf(giveCurrency: string, want: WantForm): RateSpec {
+  // The same currency is the same amount: 1, the only rate the api takes for it (R1).
+  if (sameCurrency(giveCurrency, want.currency))
+    return {
+      v: 1,
+      type: 'fixed',
+      quotes: [{ base: giveCurrency, quote: giveCurrency, value: '1' }],
+    }
   return want.fixed
     ? { v: 1, type: 'fixed', quotes: [quoteOf(giveCurrency, want)] }
     : { v: 1, type: 'reference', source: 'coinbase' }

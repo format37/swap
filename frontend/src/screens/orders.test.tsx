@@ -794,6 +794,91 @@ describe('the wizard’s rate', () => {
   })
 })
 
+describe('the given currency back (R1)', () => {
+  it('asks no rate in the wizard, and publishes the same amount', async () => {
+    let published: unknown
+    const { served } = fakeApi({
+      'GET /api/v1/assets': () => json(200, ['RUB', 'GEL']),
+      'GET /api/v1/links': () => json(200, { active: [], incoming: [], outgoing: [], invites: [] }),
+      'GET /api/v1/me': () => json(200, me),
+      'GET /api/v1/network': () => json(200, NETWORK),
+      'POST /api/v1/orders': async (request) => {
+        published = await request.json()
+        return json(201, order({ mine: true }))
+      },
+    })
+    renderScreen(<NewOrder />, { route: '/orders/new' })
+    await screen.findAllByRole('option', { name: '₽ RUB' })
+    const [give, get] = screen.getAllByRole('combobox', { name: /^Валюта/ })
+    fireEvent.change(give as HTMLElement, { target: { value: 'RUB' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^Сумма/ }), { target: { value: '1000' } })
+    const payOut = screen.getByRole('group', { name: 'Как вы можете отдать' })
+    fireEvent.click(within(payOut).getByRole('button', { name: 'Наличные' }))
+    // The same currency is no mistake: cash for a transfer, here for there, now for later.
+    fireEvent.change(get as HTMLElement, { target: { value: 'RUB' } })
+    expect(screen.getByText('Та же валюта: курса нет, сумма та же')).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Зафиксировать курс' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Курс' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: /^Получите/ })).toBeNull()
+    expect(screen.queryByText(/Coinbase/)).toBeNull()
+    const payIn = screen.getByRole('group', { name: 'Как получать' })
+    fireEvent.click(within(payIn).getByRole('button', { name: 'Банк' }))
+    press()
+
+    expect(await screen.findByText('Шаг 2 из 2')).toBeInTheDocument()
+    expect(screen.getByText(/^Отдаёте/)).toHaveTextContent(/^Отдаёте 1 000₽RUB · Россия → ₽RUB$/)
+    press()
+    expect(await screen.findByTestId('elsewhere')).toHaveTextContent(`/orders/${ORDER_ID}`)
+    expect(published).toMatchObject({
+      give_currency: 'RUB',
+      amount_max: '1000',
+      payout_methods: ['cash'],
+      wants: [
+        {
+          currency: 'RUB',
+          country: 'RU',
+          rate_spec: fixed('RUB', 'RUB', '1'),
+          receive_methods: ['bank'],
+        },
+      ],
+    })
+    // Nothing to ask the api: no market rate for a currency against itself, and no sum.
+    expect(served).not.toContain('GET /api/v1/rates/market')
+    expect(served).not.toContain('POST /api/v1/quote')
+  })
+
+  it('shows no rate on the order’s card', async () => {
+    const same = order({
+      wants: [
+        {
+          currency: 'RUB',
+          country: 'GE',
+          rate_spec: fixed('RUB', 'RUB', '1'),
+          receive_methods: ['cash'],
+        },
+      ],
+    })
+    fakeApi({
+      [`GET /api/v1/orders/${ORDER_ID}`]: () => json(200, same),
+      'POST /api/v1/quote': async (request) => {
+        const body = (await request.json()) as QuoteRequest
+        return json(200, {
+          amount: body.amount,
+          rate: { base: 'RUB', quote: 'RUB', value: '1', source: null, fetched_at: null },
+        })
+      },
+    })
+    renderScreen(<OrderCard me={me} />, { route: `/orders/${ORDER_ID}`, path: '/orders/:id' })
+    // What a proposal would ask of them is the same amount, as the api says.
+    expect(await screen.findByText(/Вы отдадите/)).toHaveTextContent(
+      'Вы отдадите от 10 000 до 150 000₽RUB',
+    )
+    const wants = screen.getByRole('heading', { name: 'Хочет взамен' }).parentElement
+    expect(within(wants as HTMLElement).getByText(/Грузия/)).toBeInTheDocument()
+    expect(within(wants as HTMLElement).queryByText(/Курс/)).toBeNull()
+  })
+})
+
 describe('the order card', () => {
   const route = `/orders/${ORDER_ID}`
   const path = '/orders/:id'

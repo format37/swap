@@ -137,20 +137,25 @@ function Shown({ deal, me }: { deal: Deal; me: Me }) {
         />
       ))}
 
-      <p className="flex flex-wrap items-center gap-1 px-6 text-sm text-hint">
-        {tn('deal.rate', {
-          rate: (
-            <span className="inline-flex items-center gap-1">
-              1 <Asset code={deal.rate.base} /> = {formatRate(locale, deal.rate.value)}{' '}
-              <Asset code={deal.rate.quote} />
+      {/* One currency both ways has no rate to show (QUESTIONS R1). */}
+      {deal.rate.base !== deal.rate.quote && (
+        <p className="flex flex-wrap items-center gap-1 px-6 text-sm text-hint">
+          {tn('deal.rate', {
+            rate: (
+              <span className="inline-flex items-center gap-1">
+                1 <Asset code={deal.rate.base} /> = {formatRate(locale, deal.rate.value)}{' '}
+                <Asset code={deal.rate.quote} />
+              </span>
+            ),
+          })}
+          {/* The market's: where it came from, and when it said so (FR-3.5). */}
+          {deal.rate.fetched_at && (
+            <span>
+              · {t('deal.rate_market', { time: formatTime(locale, deal.rate.fetched_at) })}
             </span>
-          ),
-        })}
-        {/* The market's: where it came from, and when it said so (FR-3.5). */}
-        {deal.rate.fetched_at && (
-          <span>· {t('deal.rate_market', { time: formatTime(locale, deal.rate.fetched_at) })}</span>
-        )}
-      </p>
+          )}
+        </p>
+      )}
 
       {deal.note && (
         <Section title={t('deal.note')}>

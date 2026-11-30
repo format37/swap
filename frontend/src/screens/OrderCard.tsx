@@ -286,7 +286,8 @@ function Shown({ order, me }: { order: Order; me: Me }) {
                 <Asset code={want.currency} />
                 <span className="text-hint">· {countryName(locale, want.country)}</span>
               </p>
-              {quote && (
+              {/* The given currency back has no rate to show (QUESTIONS R1). */}
+              {quote && want.currency !== order.give_currency && (
                 <p className="flex flex-wrap items-center gap-1 text-sm text-hint">
                   {t('order.rate')}: 1 <Asset code={quote.base} /> ={' '}
                   {formatRate(locale, quote.value)} <Asset code={quote.quote} />

@@ -4,6 +4,7 @@ import {
   giveProblem,
   newWant,
   readsAs,
+  specOf,
   toDraft,
   wantProblem,
   whoProblem,
@@ -165,7 +166,6 @@ it('lets an exact amount go without a least one', () => {
 })
 
 it.each<[OrderForm['wants'], string]>([
-  [[{ ...newWant('RUB', 'RUB', 'RU'), receiveMethods: ['cash'], rate: '1' }], 'wizard.error.same'],
   [[{ ...newWant('RUB', 'GEL', ''), rate: '29' }], 'wizard.error.choose'],
   [
     [{ ...newWant('RUB', 'GEL', 'GE'), receiveMethods: ['cash'], rate: '', fixed: true }],
@@ -181,6 +181,25 @@ it.each<[OrderForm['wants'], string]>([
   [[], 'wizard.error.choose'],
 ])('refuses what is wanted with %j', (wants, problem) => {
   expect(wantProblem(filled({ wants }))).toBe(problem)
+})
+
+it('takes the given currency back at no rate, whatever the rate row held (R1)', () => {
+  // Fixed with nothing typed, or left to the market: neither is asked of the same currency.
+  const rub = { ...newWant('RUB', 'RUB', 'RU'), receiveMethods: ['bank' as const] }
+  const par = { v: 1, type: 'fixed', quotes: [{ base: 'RUB', quote: 'RUB', value: '1' }] }
+  for (const want of [rub, { ...rub, fixed: true }, { ...rub, fixed: true, rate: '1,05' }]) {
+    expect(wantProblem(filled({ wants: [want] }))).toBeNull()
+    expect(specOf('RUB', want)).toEqual(par)
+  }
+  expect(toDraft(filled({ wants: [rub, ...filled().wants] })).wants[0]).toMatchObject({
+    currency: 'RUB',
+    country: 'RU',
+    rate_spec: par,
+  })
+  // It still says how it is taken, like any other.
+  expect(wantProblem(filled({ wants: [{ ...rub, receiveMethods: [] }] }))).toBe(
+    'wizard.error.methods',
+  )
 })
 
 it('wants a way to be paid for every currency (F2, L1)', () => {

@@ -28,6 +28,7 @@ import {
   giveProblem,
   isoDate,
   newWant,
+  sameCurrency,
   specOf,
   toDraft,
   toggled,
@@ -445,22 +446,29 @@ function WantGroup({ form, change }: StepProps) {
               update(index, { country })
             }}
           />
-          <RateRow
-            give={form.giveCurrency}
-            want={want}
-            onChange={(changes) => {
-              update(index, changes)
-            }}
-          />
-          {/* The market's rate unless the author fixes this one (QUESTIONS G2, J1). */}
-          <Switch
-            label={t('wizard.fixed')}
-            checked={want.fixed}
-            onChange={(fixed) => {
-              update(index, { fixed })
-            }}
-          />
-          <Receive form={form} want={want} change={change} />
+          {sameCurrency(form.giveCurrency, want.currency) ? (
+            // The given currency back: no rate to set, and the sum is the sum (R1).
+            <p className="px-4 py-3 text-sm text-hint">{t('wizard.same')}</p>
+          ) : (
+            <>
+              <RateRow
+                give={form.giveCurrency}
+                want={want}
+                onChange={(changes) => {
+                  update(index, changes)
+                }}
+              />
+              {/* The market's rate unless the author fixes this one (QUESTIONS G2, J1). */}
+              <Switch
+                label={t('wizard.fixed')}
+                checked={want.fixed}
+                onChange={(fixed) => {
+                  update(index, { fixed })
+                }}
+              />
+              <Receive form={form} want={want} change={change} />
+            </>
+          )}
           <MethodChips
             label={t('wizard.receive_methods')}
             chosen={want.receiveMethods}
@@ -503,9 +511,9 @@ function WantGroup({ form, change }: StepProps) {
           )}
         </Section>
       ))}
-      {form.wants.some((want) => !want.fixed) && (
-        <p className="-mt-2 px-6 text-sm text-hint">{t('wizard.market_hint')}</p>
-      )}
+      {form.wants.some(
+        (want) => !want.fixed && !sameCurrency(form.giveCurrency, want.currency),
+      ) && <p className="-mt-2 px-6 text-sm text-hint">{t('wizard.market_hint')}</p>}
       {form.wants.length < MAX_WANTS && (
         <div className="mx-4">
           <Button
@@ -712,16 +720,20 @@ function Digest({ form }: { form: OrderForm }) {
     return (
       <Fragment key={want.currency}>
         {index > 0 && ` ${t('order.or')} `}
-        {want.fixed && value
-          ? tn('wizard.digest.fixed', {
-              currency: <Asset code={want.currency} />,
-              rate: (
-                <>
-                  1 <Asset code={base} /> = {formatRate(locale, value)} <Asset code={quote} />
-                </>
-              ),
-            })
-          : tn('wizard.digest.market', { currency: <Asset code={want.currency} /> })}
+        {sameCurrency(form.giveCurrency, want.currency) ? (
+          <Asset code={want.currency} />
+        ) : want.fixed && value ? (
+          tn('wizard.digest.fixed', {
+            currency: <Asset code={want.currency} />,
+            rate: (
+              <>
+                1 <Asset code={base} /> = {formatRate(locale, value)} <Asset code={quote} />
+              </>
+            ),
+          })
+        ) : (
+          tn('wizard.digest.market', { currency: <Asset code={want.currency} /> })
+        )}
       </Fragment>
     )
   })

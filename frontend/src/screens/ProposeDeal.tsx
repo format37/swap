@@ -214,13 +214,16 @@ function Form({ order }: { order: Order }) {
             })}
           </p>
         )}
-        <Switch
-          label={t('propose.whole')}
-          checked={form.whole}
-          onChange={(whole) => {
-            change({ whole })
-          }}
-        />
+        {/* The same currency back is the same amount: nothing to round (QUESTIONS R1). */}
+        {form.want !== give && (
+          <Switch
+            label={t('propose.whole')}
+            checked={form.whole}
+            onChange={(whole) => {
+              change({ whole })
+            }}
+          />
+        )}
       </Section>
 
       <Section title={t('propose.their_way', { currency: give })}>
@@ -249,7 +252,10 @@ function Form({ order }: { order: Order }) {
         />
       </Section>
 
-      <p className="px-6 text-sm text-hint">{t('propose.note')}</p>
+      <p className="px-6 text-sm text-hint">
+        {t('propose.note')}
+        {form.want !== give && ` ${t('propose.note_rate')}`}
+      </p>
       <FormError>
         {shown ? t(shown) : propose.isError ? t(errorMessage(propose.error)) : null}
       </FormError>

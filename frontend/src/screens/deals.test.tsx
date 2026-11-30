@@ -92,6 +92,20 @@ describe('the deal card', () => {
     )
   })
 
+  it('shows no rate when one currency goes both ways (R1)', async () => {
+    const same = deal({
+      status: 'accepted',
+      rate: { base: 'RUB', quote: 'RUB', value: '1' },
+      legs: deal().legs.map((leg) => ({ ...leg, currency: 'RUB', amount: '50000.00' })),
+    })
+    fakeApi({ [`GET /api/v1/deals/${DEAL_ID}`]: () => json(200, same) })
+    renderScreen(<DealCard me={meOf(NINO)} />, { route, path })
+    expect(await screen.findByText(/Ваш ход: отправьте/)).toHaveTextContent(
+      'Ваш ход: отправьте 50 000₽RUB',
+    )
+    expect(screen.queryByText(/Курс/)).toBeNull()
+  })
+
   it('marks a transfer sent only once that is confirmed', async () => {
     const { served } = fakeApi({
       [`GET /api/v1/deals/${DEAL_ID}`]: () => json(200, deal({ status: 'accepted' })),
@@ -354,6 +368,39 @@ describe('the proposal', () => {
     })
     expect(sent).not.toHaveProperty('receive_with')
     expect(served).not.toContain('GET /api/v1/payment-methods')
+  })
+
+  it('offers no rounding and names no rate for the given currency back (R1)', async () => {
+    const same: Order = {
+      ...ORDER,
+      wants: [
+        {
+          currency: 'RUB',
+          country: 'GE',
+          rate_spec: { v: 1, type: 'fixed', quotes: [{ base: 'RUB', quote: 'RUB', value: '1' }] },
+          receive_methods: ['cash'],
+        },
+      ],
+    }
+    fakeApi({
+      [`GET /api/v1/orders/${ORDER.id}`]: () => json(200, same),
+      'POST /api/v1/quote': () =>
+        json(200, {
+          amount: '150000.00',
+          rate: { base: 'RUB', quote: 'RUB', value: '1', source: null, fetched_at: null },
+        }),
+    })
+    renderScreen(<ProposeDeal />, {
+      route: `/orders/${ORDER.id}/propose`,
+      path: '/orders/:id/propose',
+    })
+    await waitFor(() => {
+      expect(document.body).toHaveTextContent('Взамен вы отдаёте 150 000₽RUB')
+    })
+    expect(screen.queryByRole('switch', { name: 'Округлить до целых' })).toBeNull()
+    expect(screen.getByText(/^Предложение действует 48 часов/)).toHaveTextContent(
+      /^Предложение действует 48 часов\.$/,
+    )
   })
 
   it('says what is missing in sight, instead of sending', async () => {
